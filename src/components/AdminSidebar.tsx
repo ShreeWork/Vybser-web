@@ -17,8 +17,8 @@ const menuItems = [
   { title: "Dashboard", url: "/admin", icon: BarChart3 },
   { title: "Events", url: "/admin/events", icon: Calendar },
   { title: "Orders", url: "/admin/orders", icon: ShoppingCart },
-  { title: "Users", url: "/admin/users", icon: Users },
-  { title: "Settings", url: "/admin/settings", icon: Settings },
+ // { title: "Users", url: "/admin/users", icon: Users },
+  //{ title: "Settings", url: "/admin/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {
@@ -45,13 +45,13 @@ export function AdminSidebar() {
     <Sidebar variant="sidebar" collapsible="icon">
       <SidebarContent>
         <div className="p-4">
-          <h2 className={`font-bold text-sidebar-primary ${state === 'collapsed' ? 'text-center text-sm' : 'text-lg'}`}>
+          <h1 className={`font-bold text-sidebar-primary ${state === 'collapsed' ? 'text-center text-sm' : 'text-lg'}`}>
             {state === 'collapsed' ? 'AP' : 'Admin Panel'}
-          </h2>
+          </h1>
         </div>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Main Navigation</SidebarGroupLabel>
+          <SidebarGroupLabel className="font-bold text-black text-lg"> Main Navigation</SidebarGroupLabel>
 
           <SidebarGroupContent>
             <SidebarMenu>

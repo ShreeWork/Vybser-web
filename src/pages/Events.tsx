@@ -58,9 +58,9 @@ const Events = () => {
         <header className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2">Upcoming Events</h1>
           <p className="text-xl text-muted-foreground">Discover amazing events happening near you</p>
-          <Link to="/admin" className="inline-block mt-4">
+          {/* <Link to="/admin" className="inline-block mt-4">
             <Button variant="outline">Admin Portal</Button>
-          </Link>
+          </Link> */}
         </header>
 
         {events.length === 0 ? (

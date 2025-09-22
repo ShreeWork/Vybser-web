@@ -19,11 +19,11 @@ const Index = () => {
                 Browse Events
               </Button>
             </Link>
-            <Link to="/admin">
+            {/* <Link to="/admin">
               <Button size="lg" variant="outline" className="w-full sm:w-auto">
                 Admin Dashboard
               </Button>
-            </Link>
+            </Link> */}
           </div>
         </div>
 

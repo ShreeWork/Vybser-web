@@ -168,7 +168,7 @@ const EventManagement = () => {
 
       toast({
         title: "Success",
-        description: `Event ${newStatus} successfully`,
+        description: `Event ₹{newStatus} successfully`,
       });
 
       fetchEvents();
@@ -401,7 +401,7 @@ const EventManagement = () => {
                   <TableCell>
                     {new Date(event.start_at).toLocaleDateString()}
                   </TableCell>
-                  <TableCell>${event.base_price.toFixed(2)}</TableCell>
+                  <TableCell>₹{event.base_price.toFixed(2)}</TableCell>
                   <TableCell>
                     <Select
                       value={event.status}

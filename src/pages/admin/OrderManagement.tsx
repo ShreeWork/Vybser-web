@@ -181,7 +181,7 @@ const OrderManagement = () => {
                     </div>
                   </TableCell>
                   <TableCell>{order.quantity}</TableCell>
-                  <TableCell>${order.total_amount.toFixed(2)}</TableCell>
+                  <TableCell>₹{order.total_amount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge variant={getStatusVariant(order.payment_status)}>
                       {order.payment_status}
