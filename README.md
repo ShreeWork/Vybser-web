@@ -1,73 +1,81 @@
-# Welcome to your Lovable project
+# ShowTime 🎭
 
-## Project info
+An event management and booking platform built with modern web technologies.  
+Easily manage events, publish details, and let users explore upcoming shows.
 
-**URL**: https://lovable.dev/projects/23f6175d-d60b-4f10-b38f-cf6b03cb18b5
+---
 
-## How can I edit this code?
+## 🚀 Getting Started
 
-There are several ways of editing your application.
+Follow these steps to run the project locally:
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/23f6175d-d60b-4f10-b38f-cf6b03cb18b5) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
+### 1. Clone the repository
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
 git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
+2. Navigate into the project folder
+sh
+Copy code
 cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+3. Install dependencies
+sh
+Copy code
+npm install
+4. Start the development server
+sh
+Copy code
 npm run dev
-```
+The project will start on http://localhost:5173/ (or whichever port Vite assigns).
 
-**Edit a file directly in GitHub**
+🛠️ Technologies Used
+Vite – fast frontend tooling
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+React – component-based UI framework
 
-**Use GitHub Codespaces**
+TypeScript – type-safe JavaScript
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Tailwind CSS – utility-first styling
 
-## What technologies are used for this project?
+shadcn-ui – accessible UI components
 
-This project is built with:
+Supabase – backend & authentication
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+💻 Development
+You can edit the code in your preferred IDE (like VS Code).
+Changes you make locally can be pushed to GitHub:
 
-## How can I deploy this project?
+sh
+Copy code
+git add .
+git commit -m "your message"
+git push origin main
+☁️ Deployment
+You can deploy this project to any modern hosting service such as:
 
-Simply open [Lovable](https://lovable.dev/projects/23f6175d-d60b-4f10-b38f-cf6b03cb18b5) and click on Share -> Publish.
+Vercel
 
-## Can I connect a custom domain to my Lovable project?
+Netlify
 
-Yes, you can!
+GitHub Pages
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+For deployment, build the project first:
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+sh
+Copy code
+npm run build
+This will generate a dist/ folder ready to be deployed.
+
+📌 Features
+Admin portal to create and manage events
+
+Event details including venue, date, pricing, and capacity
+
+Browse upcoming events
+
+Ticket pricing and capacity management
+
+Supabase-powered backend for data storage
+
+📄 License
+This project is licensed under the MIT License.
+You’re free to use, modify, and distribute it as long as attribution is given.
+
