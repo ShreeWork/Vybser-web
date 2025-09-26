@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Calendar, MapPin, DollarSign, Users, Clock, ArrowLeft } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Calendar, MapPin, DollarSign, Users, ArrowLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { formatCurrency } from '@/lib/utils';
 
 interface Event {
   id: string;
@@ -19,7 +20,14 @@ interface Event {
   end_at: string;
   category: string;
   base_price: number;
-  capacity: number;
+  capacity: number;  
+
+  phase1_capacity?: number;
+  phase1_price?: number;
+  phase2_capacity?: number;
+  phase2_price?: number;
+  sold_phase1?: number;
+  sold_phase2?: number;
 }
 
 const EventDetail = () => {
@@ -30,11 +38,19 @@ const EventDetail = () => {
   const [userEmail, setUserEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (id) {
       fetchEvent();
     }
+
+    // Fetch user session and set email if logged in
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user?.email) {
+        setUserEmail(data.session.user.email);
+      }
+    });
   }, [id]);
 
   const fetchEvent = async () => {
@@ -57,19 +73,26 @@ const EventDetail = () => {
 
   const handleBookTickets = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!event || !userEmail) return;
+    if (!event) return;
+
+    // Check if user is logged in
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      navigate('/user-auth'); // redirect if not logged in
+      return;
+    }
 
     setSubmitting(true);
 
     try {
       const totalAmount = event.base_price * quantity;
-      
+
       const { error } = await supabase
         .from('orders')
         .insert([{
           event_id: event.id,
-          user_id: `guest_${Date.now()}`, // Generate a guest user ID
-          user_email: userEmail,
+          user_id: sessionData.session.user.id,
+          user_email: sessionData.session.user.email,
           quantity,
           unit_price: event.base_price,
           total_amount: totalAmount,
@@ -80,12 +103,11 @@ const EventDetail = () => {
 
       toast({
         title: "Booking Submitted!",
-        description: `Your order for ${quantity} ticket(s) has been submitted. Total: $${totalAmount.toFixed(2)}`,
+        description: `Your order for ${quantity} ticket(s) has been submitted. Total: ${formatCurrency(totalAmount)}`,
       });
 
-      // Reset form
       setQuantity(1);
-      setUserEmail('');
+      // Keep email as logged-in user email
     } catch (error) {
       console.error('Error creating order:', error);
       toast({
@@ -165,7 +187,7 @@ const EventDetail = () => {
                 <p className="text-lg text-muted-foreground leading-relaxed">
                   {event.description}
                 </p>
-                
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-3">
                     <div className="flex items-center">
@@ -177,7 +199,7 @@ const EventDetail = () => {
                         </div>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center">
                       <MapPin className="mr-3 h-5 w-5 text-primary" />
                       <div>
@@ -191,11 +213,11 @@ const EventDetail = () => {
                     <div className="flex items-center">
                       <DollarSign className="mr-3 h-5 w-5 text-primary" />
                       <div>
-                        <div className="font-medium">${event.base_price.toFixed(2)}</div>
+                        <div className="font-medium">{formatCurrency(event.base_price)}</div>
                         <div className="text-sm text-muted-foreground">per ticket</div>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center">
                       <Users className="mr-3 h-5 w-5 text-primary" />
                       <div>
@@ -225,6 +247,7 @@ const EventDetail = () => {
                       onChange={(e) => setUserEmail(e.target.value)}
                       placeholder="your@email.com"
                       required
+                      readOnly={!!userEmail} // Prevent editing if logged in
                     />
                   </div>
 
@@ -233,10 +256,10 @@ const EventDetail = () => {
                     <Input
                       id="quantity"
                       type="number"
-                      min="1"
-                      max="10"
+                      min={1}
+                      max={1500}
                       value={quantity}
-                      onChange={(e) => setQuantity(parseInt(e.target.value))}
+                      onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
                       required
                     />
                   </div>
@@ -244,7 +267,7 @@ const EventDetail = () => {
                   <div className="border-t pt-4">
                     <div className="flex justify-between items-center text-lg font-semibold">
                       <span>Total:</span>
-                      <span>${(event.base_price * quantity).toFixed(2)}</span>
+                      <span>{formatCurrency(event.base_price * quantity)}</span>
                     </div>
                   </div>
 

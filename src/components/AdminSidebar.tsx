@@ -76,13 +76,13 @@ export function AdminSidebar() {
         <div className="mt-auto p-4 border-t border-sidebar-border">
           {state !== 'collapsed' && user && (
             <div className="mb-2 text-sm text-sidebar-foreground/70">
-              {user.email}
+              {/* {user.email} */}
             </div>
           )}
-          <SidebarMenuButton onClick={handleSignOut} className="w-full justify-start">
+          {/* <SidebarMenuButton onClick={handleSignOut} className="w-full justify-start">
             <LogOut className="mr-2 h-4 w-4" />
             {state !== 'collapsed' && <span>Sign Out</span>}
-          </SidebarMenuButton>
+          </SidebarMenuButton> */}
         </div>
       </SidebarContent>
     </Sidebar>

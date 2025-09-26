@@ -42,7 +42,7 @@ port = 54327
 site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = ["https://izbrzqrklnfzvmzaqvda.supabase.co"]
 jwt_expiry = 3600
-enable_signup = true
+enable_signup = False
 
 [auth.external.github]
 enabled = false

@@ -1,7 +1,7 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from '@/components/AdminSidebar';
-import { useAuth } from '@/hooks/useAuth';
+import { AdminSidebar } from "@/components/AdminSidebar";
+import { useAuth } from "@/hooks/useAuth";
 
 const AdminLayout = () => {
   const { user, loading, isManager } = useAuth();
@@ -9,26 +9,31 @@ const AdminLayout = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-lg">Loading...</div>
+        <div className="text-lg font-semibold">Welcome back, loading your dashboard...</div>
       </div>
     );
   }
 
+  // Redirect to login if not authenticated
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
 
-  if (!isManager) {
+  // Show access denied only if authenticated but not an admin
+  if (user && !isManager) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
-          <p className="text-muted-foreground">You don't have admin access to this application.</p>
+          <p className="text-muted-foreground">
+            You don't have admin access to this application.
+          </p>
         </div>
       </div>
     );
   }
 
+  // Render admin layout
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
