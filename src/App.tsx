@@ -15,6 +15,7 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import EventManagement from "./pages/admin/EventManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
+import DummyPayment from './pages/DummyPayment';
 
 const queryClient = new QueryClient();
 
@@ -38,7 +39,8 @@ const App = () => (
               <Route path="orders" element={<OrderManagement />} />
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
+            <Route path="/dummy-payment/:orderId" element={<DummyPayment />} />
+            {/* <Route path="*" element={<NotFound />} /> */}
           </Routes>
         </BrowserRouter>
       </TooltipProvider>

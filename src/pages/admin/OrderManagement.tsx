@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -38,12 +50,14 @@ const OrderManagement = () => {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select(`
+        .select(
+          `
           *,
           events (
             title
           )
-        `)
+        `
+        )
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -51,9 +65,9 @@ const OrderManagement = () => {
     } catch (error) {
       console.error('Error fetching orders:', error);
       toast({
-        title: "Error",
-        description: "Failed to fetch orders",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to fetch orders',
+        variant: 'destructive',
       });
     } finally {
       setLoading(false);
@@ -69,28 +83,37 @@ const OrderManagement = () => {
 
       if (error) throw error;
 
+      // ✅ Optimistically update local state
+      setOrders((prevOrders) =>
+        prevOrders.map((order) =>
+          order.id === orderId ? { ...order, payment_status: newStatus } : order
+        )
+      );
+
       toast({
-        title: "Success",
+        title: 'Success',
         description: `Order status updated to ${newStatus}`,
       });
 
-      fetchOrders();
+      // Optional: You can also re-fetch from backend after delay for accuracy
+      // setTimeout(() => fetchOrders(), 1000);
     } catch (error) {
       console.error('Error updating order status:', error);
       toast({
-        title: "Error",
-        description: "Failed to update order status",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to update order status',
+        variant: 'destructive',
       });
     }
   };
 
-  const filteredOrders = orders.filter(order => {
+  const filteredOrders = orders.filter((order) => {
     const matchesFilter = filter === 'all' || order.payment_status === filter;
-    const matchesSearch = !searchTerm || 
+    const matchesSearch =
+      !searchTerm ||
       order.user_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.events?.title?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     return matchesFilter && matchesSearch;
   });
 
@@ -193,7 +216,9 @@ const OrderManagement = () => {
                   <TableCell>
                     <Select
                       value={order.payment_status}
-                      onValueChange={(value) => updateOrderStatus(order.id, value)}
+                      onValueChange={(value) =>
+                        updateOrderStatus(order.id, value)
+                      }
                     >
                       <SelectTrigger className="w-32">
                         <SelectValue />

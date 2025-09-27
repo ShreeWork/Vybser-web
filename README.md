@@ -79,3 +79,16 @@ Supabase-powered backend for data storage
 This project is licensed under the MIT License.
 You’re free to use, modify, and distribute it as long as attribution is given.
 
+to push to git 
+cd path/to/your/project
+git status
+git add .
+git commit -m "Update: modified booking flow and event phases"
+git push
+
+everything is fine
+Enumerating objects: ...
+Counting objects: ...
+Compressing objects: ...
+Writing objects: ...
+To github.com:yourusername/your-repo.git

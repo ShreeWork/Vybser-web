@@ -20,12 +20,7 @@ interface Event {
   end_at: string;
   category: string;
   base_price: number;
-  capacity: number;  
-
-  phase1_capacity?: number;
-  phase1_price?: number;
-  phase2_capacity?: number;
-  phase2_price?: number;
+  capacity: number;
   sold_phase1?: number;
   sold_phase2?: number;
 }
@@ -45,7 +40,6 @@ const EventDetail = () => {
       fetchEvent();
     }
 
-    // Fetch user session and set email if logged in
     supabase.auth.getSession().then(({ data }) => {
       if (data.session?.user?.email) {
         setUserEmail(data.session.user.email);
@@ -63,7 +57,7 @@ const EventDetail = () => {
         .single();
 
       if (error) throw error;
-      setEvent(data);
+      setEvent(data as Event);
     } catch (error) {
       console.error('Error fetching event:', error);
     } finally {
@@ -71,14 +65,26 @@ const EventDetail = () => {
     }
   };
 
+  const availableTickets =
+    (event?.capacity || 0) -
+    ((event?.sold_phase1 || 0) + (event?.sold_phase2 || 0));
+
   const handleBookTickets = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!event) return;
 
-    // Check if user is logged in
+    if (quantity > availableTickets) {
+      toast({
+        title: 'Not Enough Tickets',
+        description: `Only ${availableTickets} ticket(s) available.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
-      navigate('/user-auth'); // redirect if not logged in
+      navigate('/user-auth');
       return;
     }
 
@@ -87,60 +93,46 @@ const EventDetail = () => {
     try {
       const totalAmount = event.base_price * quantity;
 
-      const { error } = await supabase
+      const { data: order, error } = await supabase
         .from('orders')
-        .insert([{
-          event_id: event.id,
-          user_id: sessionData.session.user.id,
-          user_email: sessionData.session.user.email,
-          quantity,
-          unit_price: event.base_price,
-          total_amount: totalAmount,
-          payment_status: 'pending'
-        }]);
+        .insert([
+          {
+            event_id: event.id,
+            user_id: sessionData.session.user.id,
+            user_email: sessionData.session.user.email,
+            quantity,
+            unit_price: event.base_price,
+            total_amount: totalAmount,
+            payment_status: 'pending',
+          },
+        ])
+        .select()
+        .single();
 
       if (error) throw error;
 
-      toast({
-        title: "Booking Submitted!",
-        description: `Your order for ${quantity} ticket(s) has been submitted. Total: ${formatCurrency(totalAmount)}`,
-      });
+      // ✅ Fix: Cast update object to Partial<Event>
+      const { error: updateError } = await supabase
+        .from('events')
+        .update({
+          sold_phase1: (Number(event?.sold_phase1) || 0) + Number(quantity),
+        } as Partial<Event>)
+        .eq('id', event.id);
 
-      setQuantity(1);
-      // Keep email as logged-in user email
+      if (updateError) throw updateError;
+
+      navigate(`/payment/${order.id}`);
     } catch (error) {
       console.error('Error creating order:', error);
       toast({
-        title: "Error",
-        description: "Failed to submit your booking. Please try again.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to book tickets. Please try again.',
+        variant: 'destructive',
       });
     } finally {
       setSubmitting(false);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div>Loading event details...</div>
-      </div>
-    );
-  }
-
-  if (!event) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-2">Event Not Found</h1>
-          <p className="text-muted-foreground mb-4">The event you're looking for doesn't exist or is no longer available.</p>
-          <Link to="/events">
-            <Button>Back to Events</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   const formatDateTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -159,13 +151,40 @@ const EventDetail = () => {
     };
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div>Loading event details...</div>
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-2">Event Not Found</h1>
+          <p className="text-muted-foreground mb-4">
+            The event you're looking for doesn't exist or is no longer available.
+          </p>
+          <Link to="/events">
+            <Button>Back to Events</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const startDateTime = formatDateTime(event.start_at);
   const endDateTime = formatDateTime(event.end_at);
 
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
-        <Link to="/events" className="inline-flex items-center mb-6 text-primary hover:underline">
+        <Link
+          to="/events"
+          className="inline-flex items-center mb-6 text-primary hover:underline"
+        >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Events
         </Link>
@@ -204,7 +223,9 @@ const EventDetail = () => {
                       <MapPin className="mr-3 h-5 w-5 text-primary" />
                       <div>
                         <div className="font-medium">{event.venue}</div>
-                        <div className="text-sm text-muted-foreground">{event.city}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {event.city}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -213,8 +234,12 @@ const EventDetail = () => {
                     <div className="flex items-center">
                       <DollarSign className="mr-3 h-5 w-5 text-primary" />
                       <div>
-                        <div className="font-medium">{formatCurrency(event.base_price)}</div>
-                        <div className="text-sm text-muted-foreground">per ticket</div>
+                        <div className="font-medium">
+                          {formatCurrency(event.base_price)}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          per ticket
+                        </div>
                       </div>
                     </div>
 
@@ -222,7 +247,9 @@ const EventDetail = () => {
                       <Users className="mr-3 h-5 w-5 text-primary" />
                       <div>
                         <div className="font-medium">{event.capacity} capacity</div>
-                        <div className="text-sm text-muted-foreground">total seats</div>
+                        <div className="text-sm text-muted-foreground">
+                          total seats
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -244,10 +271,9 @@ const EventDetail = () => {
                       id="email"
                       type="email"
                       value={userEmail}
-                      onChange={(e) => setUserEmail(e.target.value)}
-                      placeholder="your@email.com"
+                      onChange={() => {}}
                       required
-                      readOnly={!!userEmail} // Prevent editing if logged in
+                      readOnly
                     />
                   </div>
 
@@ -256,25 +282,34 @@ const EventDetail = () => {
                     <Input
                       id="quantity"
                       type="number"
-                      min={1}
-                      max={1500}
+                      min={0}
+                      max={availableTickets}
                       value={quantity}
-                      onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+                      onChange={(e) =>
+                        setQuantity(
+                          Math.min(parseInt(e.target.value) || 0, availableTickets)
+                        )
+                      }
                       required
                     />
+                    {availableTickets === 0 && (
+                      <p className="text-red-500 text-sm">Sold Out</p>
+                    )}
                   </div>
 
                   <div className="border-t pt-4">
                     <div className="flex justify-between items-center text-lg font-semibold">
                       <span>Total:</span>
-                      <span>{formatCurrency(event.base_price * quantity)}</span>
+                      <span>
+                        {formatCurrency(event.base_price * quantity)}
+                      </span>
                     </div>
                   </div>
 
                   <Button
                     type="submit"
                     className="w-full"
-                    disabled={submitting}
+                    disabled={submitting || availableTickets === 0}
                   >
                     {submitting ? 'Processing...' : 'Book Now'}
                   </Button>
