@@ -11,6 +11,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+// import { supabase } from "@/integrations/supabase/client";
+
+
 
 interface Event {
   id: string;
@@ -26,6 +29,24 @@ interface Event {
   status: string;
   created_at: string;
 }
+export const testSupabaseConnection = async () => {
+  try {
+    // Try to select just 1 row from the events table
+    const { data, error } = await supabase
+      .from("events")
+      .select("*")
+      .limit(1);
+
+    if (error) {
+      console.error("❌ Supabase error:", error);
+    } else {
+      console.log("✅ Supabase connected! Sample data:", data);
+    }
+  } catch (err) {
+    console.error("❌ Connection failed:", err);
+  }
+};
+
 
 const EventManagement = () => {
   const [events, setEvents] = useState<Event[]>([]);
@@ -48,6 +69,7 @@ const EventManagement = () => {
   });
 
   useEffect(() => {
+    testSupabaseConnection();
     fetchEvents();
   }, []);
 

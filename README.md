@@ -79,7 +79,7 @@ Supabase-powered backend for data storage
 This project is licensed under the MIT License.
 You’re free to use, modify, and distribute it as long as attribution is given.
 
-to push to git 
+* to push to git 
 cd path/to/your/project
 git status
 git add .
