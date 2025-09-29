@@ -1,52 +1,36 @@
-import { useEffect, useState } from 'react';
-import { Plus, Edit, Trash2, Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-// import { supabase } from "@/integrations/supabase/client";
-
-
+// src/pages/admin/EventManagement.tsx
+import { useEffect, useState } from "react";
+import { Plus, Edit, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Event {
   id: string;
   title: string;
-  description: string | null;
+  description?: string | null;
   venue: string;
   city: string;
-  start_at: string;
-  end_at: string;
-  category: string | null;
-  base_price: number;
-  capacity: number;
-  status: string;
-  created_at: string;
+  start_at: string | null;
+  end_at: string | null;
+  category?: string | null;
+  status: "draft" | "published" | "archived";
+  created_at?: string | null;
+
+  phase1_price: number;
+  phase2_price: number;
+  phase1_capacity: number;
+  phase2_capacity: number;
+  sold_phase1?: number | null;
+  sold_phase2?: number | null;
 }
-export const testSupabaseConnection = async () => {
-  try {
-    // Try to select just 1 row from the events table
-    const { data, error } = await supabase
-      .from("events")
-      .select("*")
-      .limit(1);
-
-    if (error) {
-      console.error("❌ Supabase error:", error);
-    } else {
-      console.log("✅ Supabase connected! Sample data:", data);
-    }
-  } catch (err) {
-    console.error("❌ Connection failed:", err);
-  }
-};
-
 
 const EventManagement = () => {
   const [events, setEvents] = useState<Event[]>([]);
@@ -56,39 +40,55 @@ const EventManagement = () => {
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    venue: '',
-    city: '',
-    start_at: '',
-    end_at: '',
-    category: '',
-    base_price: 0,
-    capacity: 0,
-    status: 'draft',
+    title: "",
+    description: "",
+    venue: "",
+    city: "",
+    start_at: "",
+    end_at: "",
+    category: "",
+    phase1_price: 0,
+    phase2_price: 0,
+    phase1_capacity: 0,
+    phase2_capacity: 0,
+    status: "draft" as Event["status"],
   });
 
   useEffect(() => {
-    testSupabaseConnection();
     fetchEvents();
   }, []);
 
   const fetchEvents = async () => {
+    setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('events')
-        .select('*')
-        .order('created_at', { ascending: false });
-
+      const { data, error } = await supabase.from("events").select("*").order("created_at", { ascending: false });
       if (error) throw error;
-      setEvents(data || []);
-    } catch (error) {
-      console.error('Error fetching events:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch events",
-        variant: "destructive",
-      });
+
+      const rows = (data ?? []) as any[];
+      const mapped: Event[] = rows.map((r) => ({
+        id: String(r.id),
+        title: r.title ?? "",
+        description: r.description ?? null,
+        venue: r.venue ?? "",
+        city: r.city ?? "",
+        start_at: r.start_at ?? null,
+        end_at: r.end_at ?? null,
+        category: r.category ?? null,
+        status: (r.status as Event["status"]) ?? "draft",
+        created_at: r.created_at ?? null,
+        phase1_price: Number(r.phase1_price) || 0,
+        phase2_price: Number(r.phase2_price) || 0,
+        phase1_capacity: Number(r.phase1_capacity) || 0,
+        phase2_capacity: Number(r.phase2_capacity) || 0,
+        sold_phase1: r.sold_phase1 ?? 0,
+        sold_phase2: r.sold_phase2 ?? 0,
+      }));
+
+      setEvents(mapped);
+    } catch (err) {
+      console.error("Error fetching events:", err);
+      toast({ title: "Error", description: "Failed to fetch events", variant: "destructive" });
+      setEvents([]);
     } finally {
       setLoading(false);
     }
@@ -96,16 +96,18 @@ const EventManagement = () => {
 
   const resetForm = () => {
     setFormData({
-      title: '',
-      description: '',
-      venue: '',
-      city: '',
-      start_at: '',
-      end_at: '',
-      category: '',
-      base_price: 0,
-      capacity: 0,
-      status: 'draft',
+      title: "",
+      description: "",
+      venue: "",
+      city: "",
+      start_at: "",
+      end_at: "",
+      category: "",
+      phase1_price: 0,
+      phase2_price: 0,
+      phase1_capacity: 0,
+      phase2_capacity: 0,
+      status: "draft",
     });
     setEditingEvent(null);
   };
@@ -119,14 +121,16 @@ const EventManagement = () => {
     setEditingEvent(event);
     setFormData({
       title: event.title,
-      description: event.description || '',
+      description: event.description ?? "",
       venue: event.venue,
       city: event.city,
-      start_at: new Date(event.start_at).toISOString().slice(0, 16),
-      end_at: new Date(event.end_at).toISOString().slice(0, 16),
-      category: event.category || '',
-      base_price: event.base_price,
-      capacity: event.capacity,
+      start_at: event.start_at ? new Date(event.start_at).toISOString().slice(0, 16) : "",
+      end_at: event.end_at ? new Date(event.end_at).toISOString().slice(0, 16) : "",
+      category: event.category ?? "",
+      phase1_price: event.phase1_price,
+      phase2_price: event.phase2_price,
+      phase1_capacity: event.phase1_capacity,
+      phase2_capacity: event.phase2_capacity,
       status: event.status,
     });
     setDialogOpen(true);
@@ -134,233 +138,234 @@ const EventManagement = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     try {
-      const eventData = {
+      const payload = {
         ...formData,
-        start_at: new Date(formData.start_at).toISOString(),
-        end_at: new Date(formData.end_at).toISOString(),
+        start_at: formData.start_at ? new Date(formData.start_at).toISOString() : null,
+        end_at: formData.end_at ? new Date(formData.end_at).toISOString() : null,
       };
 
       if (editingEvent) {
-        const { error } = await supabase
-          .from('events')
-          .update(eventData)
-          .eq('id', editingEvent.id);
-
+        const { error } = await supabase.from("events").update(payload).eq("id", editingEvent.id);
         if (error) throw error;
-
-        toast({
-          title: "Success",
-          description: "Event updated successfully",
-        });
+        toast({ title: "Success", description: "Event updated successfully" });
       } else {
-        const { error } = await supabase
-          .from('events')
-          .insert([eventData]);
-
+        const { error } = await supabase.from("events").insert([payload]);
         if (error) throw error;
-
-        toast({
-          title: "Success",
-          description: "Event created successfully",
-        });
+        toast({ title: "Success", description: "Event created successfully" });
       }
 
       setDialogOpen(false);
       fetchEvents();
-    } catch (error) {
-      console.error('Error saving event:', error);
-      toast({
-        title: "Error",
-        description: "Failed to save event",
-        variant: "destructive",
-      });
+    } catch (err) {
+      console.error("Error saving event:", err);
+      toast({ title: "Error", description: "Failed to save event", variant: "destructive" });
     }
   };
 
-  const handleStatusChange = async (eventId: string, newStatus: string) => {
+  const handleStatusChange = async (eventId: string, newStatus: Event["status"]) => {
     try {
-      const { error } = await supabase
-        .from('events')
-        .update({ status: newStatus })
-        .eq('id', eventId);
-
+      const { error } = await supabase.from("events").update({ status: newStatus }).eq("id", eventId);
       if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: `Event ₹{newStatus} successfully`,
-      });
-
-      fetchEvents();
-    } catch (error) {
-      console.error('Error updating event status:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update event status",
-        variant: "destructive",
-      });
+      setEvents((prev) => prev.map((ev) => (ev.id === eventId ? { ...ev, status: newStatus } : ev)));
+      toast({ title: "Success", description: `Event status set to ${newStatus}` });
+    } catch (err) {
+      console.error("Error updating status:", err);
+      toast({ title: "Error", description: "Failed to update status", variant: "destructive" });
     }
   };
 
   const handleDelete = async (eventId: string) => {
-    if (!confirm('Are you sure you want to delete this event?')) return;
-
+    if (!confirm("Are you sure you want to delete this event?")) return;
     try {
-      const { error } = await supabase
-        .from('events')
-        .delete()
-        .eq('id', eventId);
-
+      const { error } = await supabase.from("events").delete().eq("id", eventId);
       if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: "Event deleted successfully",
-      });
-
-      fetchEvents();
-    } catch (error) {
-      console.error('Error deleting event:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete event",
-        variant: "destructive",
-      });
+      setEvents((prev) => prev.filter((ev) => ev.id !== eventId));
+      toast({ title: "Success", description: "Event deleted" });
+    } catch (err) {
+      console.error("Error deleting event:", err);
+      toast({ title: "Error", description: "Failed to delete event", variant: "destructive" });
     }
   };
 
-  if (loading) {
-    return <div>Loading events...</div>;
-  }
+  if (loading) return <div>Loading events...</div>;
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Event Management</h1>
-          <p className="text-muted-foreground">Create and manage your events</p>
+          <p className="text-muted-foreground">Create and manage events with Phase 1 & Phase 2</p>
         </div>
+
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreateDialog}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Event
+              <Plus className="mr-2 h-4 w-4" /> Create Event
             </Button>
           </DialogTrigger>
+
+          {/* Dialog with scrollable form */}
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>
-                {editingEvent ? 'Edit Event' : 'Create New Event'}
+              <DialogTitle className="text-lg font-semibold">
+                {editingEvent ? "Edit Event" : "Create New Event"}
               </DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Input
-                    id="category"
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  />
-                </div>
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                />
-              </div>
+            {/* Scrollable form */}
+            <div className="max-h-[80vh] overflow-y-auto pr-2">
+              <form onSubmit={handleSubmit} className="space-y-3">
+                {/* Title & Category */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Title</Label>
+                    <Input
+                      className="h-9 text-sm"
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Category</Label>
+                    <Input
+                      className="h-9 text-sm"
+                      value={formData.category}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    />
+                  </div>
+                </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="venue">Venue</Label>
-                  <Input
-                    id="venue"
-                    value={formData.venue}
-                    onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
-                    required
+                {/* Description */}
+                <div>
+                  <Label className="text-sm font-medium mb-1 block">Description</Label>
+                  <Textarea
+                    className="text-sm"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    rows={2}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
-                  <Input
-                    id="city"
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="start_at">Start Date & Time</Label>
-                  <Input
-                    id="start_at"
-                    type="datetime-local"
-                    value={formData.start_at}
-                    onChange={(e) => setFormData({ ...formData, start_at: e.target.value })}
-                    required
-                  />
+                {/* Venue & City */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Venue</Label>
+                    <Input
+                      className="h-9 text-sm"
+                      value={formData.venue}
+                      onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">City</Label>
+                    <Input
+                      className="h-9 text-sm"
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="end_at">End Date & Time</Label>
-                  <Input
-                    id="end_at"
-                    type="datetime-local"
-                    value={formData.end_at}
-                    onChange={(e) => setFormData({ ...formData, end_at: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="base_price">Base Price ($)</Label>
-                  <Input
-                    id="base_price"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={formData.base_price}
-                    onChange={(e) => setFormData({ ...formData, base_price: parseFloat(e.target.value) })}
-                    required
-                  />
+                {/* Dates */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Start Date & Time</Label>
+                    <Input
+                      type="datetime-local"
+                      className="h-9 text-sm"
+                      value={formData.start_at}
+                      onChange={(e) => setFormData({ ...formData, start_at: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">End Date & Time</Label>
+                    <Input
+                      type="datetime-local"
+                      className="h-9 text-sm"
+                      value={formData.end_at}
+                      onChange={(e) => setFormData({ ...formData, end_at: e.target.value })}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="capacity">Capacity</Label>
-                  <Input
-                    id="capacity"
-                    type="number"
-                    min="1"
-                    value={formData.capacity}
-                    onChange={(e) => setFormData({ ...formData, capacity: parseInt(e.target.value) })}
-                    required
-                  />
+
+                {/* Phase 1 */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Phase 1 Price (₹)</Label>
+                    <Input
+                      type="number"
+                      className="h-9 text-sm"
+                      min="0"
+                      step="0.01"
+                      value={formData.phase1_price}
+                      onChange={(e) =>
+                        setFormData({ ...formData, phase1_price: Number(e.target.value) || 0 })
+                      }
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Phase 1 Capacity</Label>
+                    <Input
+                      type="number"
+                      className="h-9 text-sm"
+                      min="0"
+                      value={formData.phase1_capacity}
+                      onChange={(e) =>
+                        setFormData({ ...formData, phase1_capacity: Number(e.target.value) || 0 })
+                      }
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
+
+                {/* Phase 2 */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Phase 2 Price (₹)</Label>
+                    <Input
+                      type="number"
+                      className="h-9 text-sm"
+                      min="0"
+                      step="0.01"
+                      value={formData.phase2_price}
+                      onChange={(e) =>
+                        setFormData({ ...formData, phase2_price: Number(e.target.value) || 0 })
+                      }
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium mb-1 block">Phase 2 Capacity</Label>
+                    <Input
+                      type="number"
+                      className="h-9 text-sm"
+                      min="0"
+                      value={formData.phase2_capacity}
+                      onChange={(e) =>
+                        setFormData({ ...formData, phase2_capacity: Number(e.target.value) || 0 })
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div>
+                  <Label className="text-sm font-medium mb-1 block">Status</Label>
                   <Select
                     value={formData.status}
-                    onValueChange={(value) => setFormData({ ...formData, status: value as any })}
+                    onValueChange={(v) =>
+                      setFormData({ ...formData, status: v as Event["status"] })
+                    }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 text-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -370,37 +375,38 @@ const EventManagement = () => {
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
 
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit">
-                  {editingEvent ? 'Update Event' : 'Create Event'}
-                </Button>
-              </div>
-            </form>
+                {/* Buttons */}
+                <div className="flex justify-end space-x-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-9 px-4 text-sm"
+                    onClick={() => setDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="h-9 px-4 text-sm">
+                    {editingEvent ? "Update Event" : "Create Event"}
+                  </Button>
+                </div>
+              </form>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
 
+      {/* Events Table */}
       <Card>
-        <CardHeader>
-          <CardTitle>All Events</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle>All Events</CardTitle></CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
                 <TableHead>Venue</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Price</TableHead>
+                <TableHead>Capacity</TableHead>
+                <TableHead>Pricing</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -409,36 +415,25 @@ const EventManagement = () => {
               {events.map((event) => (
                 <TableRow key={event.id}>
                   <TableCell>
-                    <div>
-                      <div className="font-medium">{event.title}</div>
-                      <div className="text-sm text-muted-foreground">{event.category}</div>
-                    </div>
+                    <div className="font-medium">{event.title}</div>
+                    <div className="text-sm text-muted-foreground">{event.category}</div>
                   </TableCell>
                   <TableCell>
-                    <div>
-                      <div>{event.venue}</div>
-                      <div className="text-sm text-muted-foreground">{event.city}</div>
-                    </div>
+                    <div>{event.venue}</div>
+                    <div className="text-sm text-muted-foreground">{event.city}</div>
                   </TableCell>
                   <TableCell>
-                    {new Date(event.start_at).toLocaleDateString()}
+                    <div>Phase 1: {(event.sold_phase1 ?? 0)}/{event.phase1_capacity}</div>
+                    <div>Phase 2: {(event.sold_phase2 ?? 0)}/{event.phase2_capacity}</div>
+                    <div>Total: {(event.sold_phase1 ?? 0) + (event.sold_phase2 ?? 0)}/{event.phase1_capacity + event.phase2_capacity}</div>
                   </TableCell>
-                  <TableCell>₹{event.base_price.toFixed(2)}</TableCell>
                   <TableCell>
-                    <Select
-                      value={event.status}
-                      onValueChange={(value) => handleStatusChange(event.id, value)}
-                    >
-                      <SelectTrigger className="w-32">
-                        <SelectValue>
-                          <Badge variant={
-                            event.status === 'published' ? 'default' : 
-                            event.status === 'archived' ? 'destructive' : 'secondary'
-                          }>
-                            {event.status}
-                          </Badge>
-                        </SelectValue>
-                      </SelectTrigger>
+                    <div>Phase 1: ₹{event.phase1_price}</div>
+                    <div>Phase 2: ₹{event.phase2_price}</div>
+                  </TableCell>
+                  <TableCell>
+                    <Select value={event.status} onValueChange={(v) => handleStatusChange(event.id, v as Event["status"])}>
+                      <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="draft">Draft</SelectItem>
                         <SelectItem value="published">Published</SelectItem>
@@ -448,18 +443,10 @@ const EventManagement = () => {
                   </TableCell>
                   <TableCell>
                     <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditDialog(event)}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => openEditDialog(event)}>
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDelete(event.id)}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => handleDelete(event.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>

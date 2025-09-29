@@ -52,12 +52,24 @@ const Events = () => {
     }
   };
 
-  // ✅ Safe calculation (no null errors)
-  const calculateRemaining = (event: Event, phase: "phase1" | "phase2") => {
-    if (phase === "phase1") {
-      return (event.phase1_capacity ?? 0) - (event.sold_phase1 ?? 0);
+  // ✅ Sold out logic
+  const isSoldOut = (event: Event) => {
+    const hasPhase1 = !!event.phase1_capacity;
+    const hasPhase2 = !!event.phase2_capacity;
+
+    const remaining1 = hasPhase1
+      ? (event.phase1_capacity ?? 0) - (event.sold_phase1 ?? 0)
+      : Number.MAX_SAFE_INTEGER;
+
+    const remaining2 = hasPhase2
+      ? (event.phase2_capacity ?? 0) - (event.sold_phase2 ?? 0)
+      : Number.MAX_SAFE_INTEGER;
+
+    if (!hasPhase1 && !hasPhase2) {
+      return (event.capacity ?? 0) <= 0;
     }
-    return (event.phase2_capacity ?? 0) - (event.sold_phase2 ?? 0);
+
+    return remaining1 <= 0 && remaining2 <= 0;
   };
 
   if (loading) {
@@ -88,9 +100,7 @@ const Events = () => {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => {
-              const remaining1 = calculateRemaining(event, "phase1");
-              const remaining2 = calculateRemaining(event, "phase2");
-              const soldOut = remaining1 <= 0 && remaining2 <= 0;
+              const soldOut = isSoldOut(event);
 
               return (
                 <Card
@@ -110,7 +120,7 @@ const Events = () => {
                       {event.description}
                     </p>
 
-                    {/* Basic event details */}
+                    {/* Event details */}
                     <div className="space-y-2">
                       <div className="flex items-center text-sm">
                         <Calendar className="mr-2 h-4 w-4" />
@@ -130,22 +140,33 @@ const Events = () => {
                           {event.venue}, {event.city}
                         </span>
                       </div>
-
-                      <div className="flex items-center text-sm">
-                        <DollarSign className="mr-2 h-4 w-4" />
-                        <span>
-                          Starting at {formatCurrency(event.base_price)}
-                        </span>
-                      </div>
                     </div>
 
-                    {/* ✅ Event Price Section (No Phase 1/2) */}
-                    <div className="border-t pt-3 text-sm">
-                      <div>
-                        <strong>Price:</strong> {formatCurrency(event.base_price)}
-                      </div>
+                    {/* ✅ Price / Phase Display */}
+                    <div className="border-t pt-3 text-sm space-y-1">
+                      {event.phase1_price && (
+                        <div>
+                          <strong>Phase 1:</strong>{" "}
+                          {formatCurrency(event.phase1_price)}
+                        </div>
+                      )}
+                      {event.phase2_price && (
+                        <div>
+                          <strong>Phase 2:</strong>{" "}
+                          {formatCurrency(event.phase2_price)}
+                        </div>
+                      )}
+                      {!event.phase1_price && !event.phase2_price && (
+                        <div>
+                          <strong>Price:</strong>{" "}
+                          {formatCurrency(event.base_price)}
+                        </div>
+                      )}
+
                       {soldOut && (
-                        <p className="text-red-500 font-bold">🚫 Event Sold Out</p>
+                        <p className="text-red-500 font-bold">
+                          🚫 Event Sold Out
+                        </p>
                       )}
                     </div>
 
