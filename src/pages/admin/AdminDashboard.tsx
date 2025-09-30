@@ -60,8 +60,9 @@ const AdminDashboard = () => {
         .select(`
           id,
           event_id,
-          total_amount,
           quantity,
+          unit_price,
+          total_amount,
           payment_status,
           events ( title )
         `);
@@ -72,17 +73,31 @@ const AdminDashboard = () => {
       const publishedEvents =
         events?.filter((e) => e.status === 'published').length || 0;
 
-      const paidOrders = orders?.filter((o) => o.payment_status === 'paid') || [];
-      const totalRevenue = paidOrders.reduce(
-        (sum, o) => sum + (Number(o.total_amount) || 0),
+      // 🔹 Decide how to filter orders (dev = all, prod = only paid)
+      const isDev = import.meta.env.MODE === 'development';
+      const confirmedOrders = isDev
+        ? orders || []
+        : (orders?.filter((o) =>
+            ['paid', 'success', 'completed'].includes(
+              o.payment_status?.toLowerCase()
+            )
+          ) || []);
+
+      const totalRevenue = confirmedOrders.reduce(
+        (sum, o) =>
+          sum +
+          (Number(o.total_amount) ||
+            (Number(o.quantity) * Number(o.unit_price)) ||
+            0),
         0
       );
-      const totalTicketsSold = paidOrders.reduce(
+      const totalTicketsSold = confirmedOrders.reduce(
         (sum, o) => sum + (Number(o.quantity) || 0),
         0
       );
       const pendingOrders =
-        orders?.filter((o) => o.payment_status === 'pending').length || 0;
+        orders?.filter((o) => o.payment_status?.toLowerCase() === 'pending')
+          .length || 0;
 
       setStats({
         totalEvents,
@@ -94,7 +109,7 @@ const AdminDashboard = () => {
 
       // Sales grouped by event
       const salesByEvent: Record<string, EventSales> = {};
-      paidOrders.forEach((o) => {
+      confirmedOrders.forEach((o) => {
         const eventId = o.event_id;
         const title = o.events?.title || 'Unknown Event';
         if (!salesByEvent[eventId]) {
@@ -106,7 +121,10 @@ const AdminDashboard = () => {
           };
         }
         salesByEvent[eventId].total_sold += Number(o.quantity) || 0;
-        salesByEvent[eventId].total_revenue += Number(o.total_amount) || 0;
+        salesByEvent[eventId].total_revenue +=
+          Number(o.total_amount) ||
+          (Number(o.quantity) * Number(o.unit_price)) ||
+          0;
       });
 
       setEventSales(Object.values(salesByEvent));
@@ -160,7 +178,7 @@ const AdminDashboard = () => {
                 minimumFractionDigits: 2,
               })}
             </div>
-            <p className="text-xs text-muted-foreground">From paid orders</p>
+            <p className="text-xs text-muted-foreground">From confirmed orders</p>
           </CardContent>
         </Card>
 

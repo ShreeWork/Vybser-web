@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Edit, Trash2, Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   Card,
   CardContent,
@@ -15,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Order {
@@ -31,28 +29,9 @@ interface Order {
   } | null;
 }
 
-interface SummaryStats {
-  totalRevenue: number;
-  totalTicketsSold: number;
-  pendingOrders: number;
-}
-
-interface EventSales {
-  event_id: string;
-  title: string;
-  total_sold: number;
-  total_revenue: number;
-}
-
 const OrderManagement = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<SummaryStats>({
-    totalRevenue: 0,
-    totalTicketsSold: 0,
-    pendingOrders: 0,
-  });
-  const [eventSales, setEventSales] = useState<EventSales[]>([]);
 
   useEffect(() => {
     fetchOrders();
@@ -78,41 +57,6 @@ const OrderManagement = () => {
 
       if (data) {
         setOrders(data as Order[]);
-
-        // 🔹 Calculate summary stats
-        const paidOrders = data.filter((o) => o.payment_status === 'paid');
-        const totalRevenue = paidOrders.reduce(
-          (sum, o) => sum + (Number(o.total_amount) || 0),
-          0
-        );
-        const totalTicketsSold = paidOrders.reduce(
-          (sum, o) => sum + (Number(o.quantity) || 0),
-          0
-        );
-        const pendingOrders = data.filter(
-          (o) => o.payment_status === 'pending'
-        ).length;
-
-        setStats({ totalRevenue, totalTicketsSold, pendingOrders });
-
-        // 🔹 Group sales by event
-        const salesByEvent: Record<string, EventSales> = {};
-        paidOrders.forEach((o) => {
-          const eventId = o.event_id;
-          const title = o.events?.title || 'Unknown Event';
-          if (!salesByEvent[eventId]) {
-            salesByEvent[eventId] = {
-              event_id: eventId,
-              title,
-              total_sold: 0,
-              total_revenue: 0,
-            };
-          }
-          salesByEvent[eventId].total_sold += Number(o.quantity) || 0;
-          salesByEvent[eventId].total_revenue += Number(o.total_amount) || 0;
-        });
-
-        setEventSales(Object.values(salesByEvent));
       }
     } catch (err) {
       console.error('Error fetching orders:', err);
@@ -134,69 +78,7 @@ const OrderManagement = () => {
         </p>
       </div>
 
-      {/* 🔹 Summary Section */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Revenue</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">
-            ₹{stats.totalRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Tickets Sold</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">
-            {stats.totalTicketsSold}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Pending Orders</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">
-            {stats.pendingOrders}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 🔹 Per-Event Sales */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Sales by Event</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {eventSales.length === 0 ? (
-            <p className="text-muted-foreground">No sales data available</p>
-          ) : (
-            <div className="space-y-3">
-              {eventSales.map((ev) => (
-                <div
-                  key={ev.event_id}
-                  className="flex items-center justify-between p-3 border rounded-lg"
-                >
-                  <div>
-                    <h4 className="font-medium">{ev.title}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {ev.total_sold} tickets sold
-                    </p>
-                  </div>
-                  <div className="font-semibold">
-                    ₹
-                    {ev.total_revenue.toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 🔹 Orders Table */}
+      {/* 🔹 Orders Table Only */}
       <Card>
         <CardHeader>
           <CardTitle>All Orders</CardTitle>

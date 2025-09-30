@@ -61,11 +61,14 @@ const EventManagement = () => {
   const fetchEvents = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.from("events").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("events")
+        .select("*")
+        .order("created_at", { ascending: false });
+
       if (error) throw error;
 
-      const rows = (data ?? []) as any[];
-      const mapped: Event[] = rows.map((r) => ({
+      const mapped: Event[] = (data ?? []).map((r: any) => ({
         id: String(r.id),
         title: r.title ?? "",
         description: r.description ?? null,
@@ -165,9 +168,16 @@ const EventManagement = () => {
 
   const handleStatusChange = async (eventId: string, newStatus: Event["status"]) => {
     try {
-      const { error } = await supabase.from("events").update({ status: newStatus }).eq("id", eventId);
+      const { error } = await supabase
+        .from("events")
+        .update({ status: newStatus })
+        .eq("id", eventId);
+
       if (error) throw error;
-      setEvents((prev) => prev.map((ev) => (ev.id === eventId ? { ...ev, status: newStatus } : ev)));
+
+      setEvents((prev) =>
+        prev.map((ev) => (ev.id === eventId ? { ...ev, status: newStatus } : ev))
+      );
       toast({ title: "Success", description: `Event status set to ${newStatus}` });
     } catch (err) {
       console.error("Error updating status:", err);
@@ -180,6 +190,7 @@ const EventManagement = () => {
     try {
       const { error } = await supabase.from("events").delete().eq("id", eventId);
       if (error) throw error;
+
       setEvents((prev) => prev.filter((ev) => ev.id !== eventId));
       toast({ title: "Success", description: "Event deleted" });
     } catch (err) {
@@ -205,7 +216,6 @@ const EventManagement = () => {
             </Button>
           </DialogTrigger>
 
-          {/* Dialog with scrollable form */}
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="text-lg font-semibold">
@@ -213,24 +223,21 @@ const EventManagement = () => {
               </DialogTitle>
             </DialogHeader>
 
-            {/* Scrollable form */}
             <div className="max-h-[80vh] overflow-y-auto pr-2">
               <form onSubmit={handleSubmit} className="space-y-3">
                 {/* Title & Category */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Title</Label>
+                    <Label>Title</Label>
                     <Input
-                      className="h-9 text-sm"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       required
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Category</Label>
+                    <Label>Category</Label>
                     <Input
-                      className="h-9 text-sm"
                       value={formData.category}
                       onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     />
@@ -239,9 +246,8 @@ const EventManagement = () => {
 
                 {/* Description */}
                 <div>
-                  <Label className="text-sm font-medium mb-1 block">Description</Label>
+                  <Label>Description</Label>
                   <Textarea
-                    className="text-sm"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     rows={2}
@@ -251,18 +257,16 @@ const EventManagement = () => {
                 {/* Venue & City */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Venue</Label>
+                    <Label>Venue</Label>
                     <Input
-                      className="h-9 text-sm"
                       value={formData.venue}
                       onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
                       required
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">City</Label>
+                    <Label>City</Label>
                     <Input
-                      className="h-9 text-sm"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       required
@@ -273,20 +277,18 @@ const EventManagement = () => {
                 {/* Dates */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Start Date & Time</Label>
+                    <Label>Start Date & Time</Label>
                     <Input
                       type="datetime-local"
-                      className="h-9 text-sm"
                       value={formData.start_at}
                       onChange={(e) => setFormData({ ...formData, start_at: e.target.value })}
                       required
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">End Date & Time</Label>
+                    <Label>End Date & Time</Label>
                     <Input
                       type="datetime-local"
-                      className="h-9 text-sm"
                       value={formData.end_at}
                       onChange={(e) => setFormData({ ...formData, end_at: e.target.value })}
                       required
@@ -297,12 +299,9 @@ const EventManagement = () => {
                 {/* Phase 1 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Phase 1 Price (₹)</Label>
+                    <Label>Phase 1 Price (₹)</Label>
                     <Input
                       type="number"
-                      className="h-9 text-sm"
-                      min="0"
-                      step="0.01"
                       value={formData.phase1_price}
                       onChange={(e) =>
                         setFormData({ ...formData, phase1_price: Number(e.target.value) || 0 })
@@ -311,11 +310,9 @@ const EventManagement = () => {
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Phase 1 Capacity</Label>
+                    <Label>Phase 1 Capacity</Label>
                     <Input
                       type="number"
-                      className="h-9 text-sm"
-                      min="0"
                       value={formData.phase1_capacity}
                       onChange={(e) =>
                         setFormData({ ...formData, phase1_capacity: Number(e.target.value) || 0 })
@@ -328,12 +325,9 @@ const EventManagement = () => {
                 {/* Phase 2 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Phase 2 Price (₹)</Label>
+                    <Label>Phase 2 Price (₹)</Label>
                     <Input
                       type="number"
-                      className="h-9 text-sm"
-                      min="0"
-                      step="0.01"
                       value={formData.phase2_price}
                       onChange={(e) =>
                         setFormData({ ...formData, phase2_price: Number(e.target.value) || 0 })
@@ -342,11 +336,9 @@ const EventManagement = () => {
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium mb-1 block">Phase 2 Capacity</Label>
+                    <Label>Phase 2 Capacity</Label>
                     <Input
                       type="number"
-                      className="h-9 text-sm"
-                      min="0"
                       value={formData.phase2_capacity}
                       onChange={(e) =>
                         setFormData({ ...formData, phase2_capacity: Number(e.target.value) || 0 })
@@ -358,16 +350,12 @@ const EventManagement = () => {
 
                 {/* Status */}
                 <div>
-                  <Label className="text-sm font-medium mb-1 block">Status</Label>
+                  <Label>Status</Label>
                   <Select
                     value={formData.status}
-                    onValueChange={(v) =>
-                      setFormData({ ...formData, status: v as Event["status"] })
-                    }
+                    onValueChange={(v) => setFormData({ ...formData, status: v as Event["status"] })}
                   >
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="draft">Draft</SelectItem>
                       <SelectItem value="published">Published</SelectItem>
@@ -378,17 +366,10 @@ const EventManagement = () => {
 
                 {/* Buttons */}
                 <div className="flex justify-end space-x-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-9 px-4 text-sm"
-                    onClick={() => setDialogOpen(false)}
-                  >
+                  <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" className="h-9 px-4 text-sm">
-                    {editingEvent ? "Update Event" : "Create Event"}
-                  </Button>
+                  <Button type="submit">{editingEvent ? "Update Event" : "Create Event"}</Button>
                 </div>
               </form>
             </div>
@@ -408,51 +389,64 @@ const EventManagement = () => {
                 <TableHead>Capacity</TableHead>
                 <TableHead>Pricing</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Total Revenue</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {events.map((event) => (
-                <TableRow key={event.id}>
-                  <TableCell>
-                    <div className="font-medium">{event.title}</div>
-                    <div className="text-sm text-muted-foreground">{event.category}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div>{event.venue}</div>
-                    <div className="text-sm text-muted-foreground">{event.city}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div>Phase 1: {(event.sold_phase1 ?? 0)}/{event.phase1_capacity}</div>
-                    <div>Phase 2: {(event.sold_phase2 ?? 0)}/{event.phase2_capacity}</div>
-                    <div>Total: {(event.sold_phase1 ?? 0) + (event.sold_phase2 ?? 0)}/{event.phase1_capacity + event.phase2_capacity}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div>Phase 1: ₹{event.phase1_price}</div>
-                    <div>Phase 2: ₹{event.phase2_price}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Select value={event.status} onValueChange={(v) => handleStatusChange(event.id, v as Event["status"])}>
-                      <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="published">Published</SelectItem>
-                        <SelectItem value="archived">Archived</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      <Button variant="outline" size="sm" onClick={() => openEditDialog(event)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(event.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {events.map((event) => {
+                const revenue =
+                  (event.sold_phase1 ?? 0) * event.phase1_price +
+                  (event.sold_phase2 ?? 0) * event.phase2_price;
+
+                return (
+                  <TableRow key={event.id}>
+                    <TableCell>
+                      <div className="font-medium">{event.title}</div>
+                      <div className="text-sm text-muted-foreground">{event.category}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div>{event.venue}</div>
+                      <div className="text-sm text-muted-foreground">{event.city}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div>Phase 1: {(event.sold_phase1 ?? 0)}/{event.phase1_capacity}</div>
+                      <div>Phase 2: {(event.sold_phase2 ?? 0)}/{event.phase2_capacity}</div>
+                      <div>Total: {(event.sold_phase1 ?? 0) + (event.sold_phase2 ?? 0)}/{event.phase1_capacity + event.phase2_capacity}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div>Phase 1: ₹{event.phase1_price}</div>
+                      <div>Phase 2: ₹{event.phase2_price}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={event.status}
+                        onValueChange={(v) => handleStatusChange(event.id, v as Event["status"])}
+                      >
+                        <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Draft</SelectItem>
+                          <SelectItem value="published">Published</SelectItem>
+                          <SelectItem value="archived">Archived</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="font-semibold">
+                      ₹{revenue.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex space-x-2">
+                        <Button variant="outline" size="sm" onClick={() => openEditDialog(event)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => handleDelete(event.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
